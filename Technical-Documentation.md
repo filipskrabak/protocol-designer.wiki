@@ -612,7 +612,7 @@ The authentication code can be found in the `/auth` folder.
 
 The `jwthandler.py` is responsible for creating an access token for the user. Email is used in the payload and the user is then searched for based on it. 
 
-The `users.py` verified the password and gets the user data. Is also has a function for validating a user (used for logging in).
+The `users.py` verifies the password and gets the user data. Is also has a function for validating a user (used for logging in).
 
 ## Migrations
 
