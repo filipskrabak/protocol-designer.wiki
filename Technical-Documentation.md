@@ -178,6 +178,9 @@ interface ParentProtocolTreeNode extends Protocol {
   parents: ParentProtocolTreeNode[];
 }
 ```
+
+Some code in this document (regarding building the visualization tree) has been taken from D3.js documentation.
+
 ### breadcrumbs/ProtocolBreadcrumbs.vue
 This component handles the display of breadcrumbs when navigating through the protocol stack. 
 
