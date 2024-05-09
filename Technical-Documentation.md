@@ -328,16 +328,16 @@ Stores are used to manage the application's state. The stores also contain relat
 The `ProtocolStore` manages the following data:
 
 ```
-  state: () => ({
-    protocol: {} as Protocol, // Current protocol
-    encapsulatedProtocols: [] as EncapsulatedProtocol[], // list of protocols that are encapsulated
-    editingField: {} as Field, // Currently editing
-    editingFieldId: "", // Used to track which field is being edited to update it later
-    uploaded: false, // is protocol uploaded?
-    editingMode: EditingMode.Add as EditingMode, // Editing mode (enum) - definition below
-    addFieldPosition: AddFieldPosition.End as AddFieldPosition, // where will the field be added - definition below
-    addFieldPositionFieldId: "", // Used to track the field where the new field will be added
-  }),
+state: () => ({
+  protocol: {} as Protocol, // Current protocol
+  encapsulatedProtocols: [] as EncapsulatedProtocol[], // list of protocols that are encapsulated
+  editingField: {} as Field, // Currently editing
+  editingFieldId: "", // Used to track which field is being edited to update it later
+  uploaded: false, // is protocol uploaded?
+  editingMode: EditingMode.Add as EditingMode, // Editing mode (enum) - definition below
+  addFieldPosition: AddFieldPosition.End as AddFieldPosition, // where will the field be added - definition below
+  addFieldPositionFieldId: "", // Used to track the field where the new field will be added
+}),
 ```
 
 ```
@@ -358,25 +358,25 @@ This store also contains the `saveEditingField()` method, which handles saving a
 This store manages the SVG rendering itself, and manages its state. 
 
 ```
-  state: () => ({
-    rawProtocolData: "", // contains the SVG element in raw string format
-    svgWrapper: null as HTMLElement | null, // reference to wrapper element
-    loading: false, // loading state of the UI
+state: () => ({
+  rawProtocolData: "", // contains the SVG element in raw string format
+  svgWrapper: null as HTMLElement | null, // reference to wrapper element
+  loading: false, // loading state of the UI
 
-    // Stores
-    protocolStore: useProtocolStore(),
-    settingsStore: useSettingsStore(),
-    notificationStore: useNotificationStore(),
-    protocolLibraryStore: useProtocolLibraryStore(),
+  // Stores
+  protocolStore: useProtocolStore(),
+  settingsStore: useSettingsStore(),
+  notificationStore: useNotificationStore(),
+  protocolLibraryStore: useProtocolLibraryStore(),
 
-    fieldTooltip: {} as FloatingFieldWindow, // Tooltip data (per field)
-    fieldContextMenu: {} as FloatingFieldWindow, // Context data (per field)
+  fieldTooltip: {} as FloatingFieldWindow, // Tooltip data (per field)
+  fieldContextMenu: {} as FloatingFieldWindow, // Context data (per field)
 
-    // Modals
-    fieldEditModal: ref(false),
-    fieldDeleteModal: ref(false),
-    fieldEncapsulateModal: ref(false),
-  }),
+  // Modals
+  fieldEditModal: ref(false),
+  fieldDeleteModal: ref(false),
+  fieldEncapsulateModal: ref(false),
+}),
 ```
 
 This store has also many methods which take care of building and rendering the svg.
