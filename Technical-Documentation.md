@@ -1,4 +1,4 @@
 # Contents
-- [[Front-end (Vue.js)|Front-end.md]]
-- [Back-end (FastAPI)](Back-end.md)
-- [Database (PostgreSQL)](Database.md)
+- [Front-end (Vue.js)](Front-end)
+- [Back-end (FastAPI)](Back-end)
+- [Database (PostgreSQL)](Database)
