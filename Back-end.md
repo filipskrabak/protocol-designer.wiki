@@ -35,6 +35,13 @@ Endpoints are handled in the `/endpoints` folder.
 - `GET /protocol-encapsulations/{protocol_id}/breadcrumbs` - get encapsulation breadcrumbs for a protocol (creates an orderd array of protocols)
 - `GET /protocol-encapsulations/{protocol_id}/tree` - creates an encapsulation tree (parent) for a protocol id
 
+### FSM Analysis
+- `POST /fsm/check-guards` - checks whether two guard expressions can be satisfied simultaneously (non-determinism check) using Z3
+- `POST /fsm/check-completeness` - checks whether a set of guards covers all possible cases (gap/deadlock check) using Z3
+
+### CPN Analysis
+- `POST /api/cpn/cpnpy-analyze` - runs full CPN state-space analysis via cpnpy (state counts, dead markings, liveness, place bounds)
+
 ## CRUD
 
 Endpoints and CRUD code have been separated in this application. The CRUD code is located in the `/crud` folder for each endpoint.

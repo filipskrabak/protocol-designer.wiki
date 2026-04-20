@@ -8,6 +8,7 @@ The front-end of this application if written in TypeScript using Vue.js framewor
 - [Vite](https://vitejs.dev/) is used as a development server
 - [Nginx](https://www.nginx.com/) is used as a production server
 - [D3.js](https://d3js.org/) is used for visualization (building SVG, encapsulation tree)
+- [Vue Flow](https://vueflow.dev/) is used for interactive graph editing (EFSM and CPN diagram canvas)
 
 ## Models (contracts)
 
@@ -22,6 +23,8 @@ export interface Protocol {
   updated_at: string; // timestamp
   created_at: string; // timestamp
   fields: Field[];
+  finite_state_machines?: FiniteStateMachine[];
+  colored_petri_nets?: ColoredPetriNet[];
 }
 ```
 This model describes the protocol as a whole. It is used in every context where the application works with a protocol.
@@ -101,6 +104,190 @@ export interface Notification {
 ```
 
 This model is used for notifications, which be invoked from any point in the application. 
+
+### FiniteStateMachine
+```
+export interface FiniteStateMachine {
+  id: string;
+  name: string;
+  description: string;
+  author: string;
+  version: string;
+  created_at: string;
+  updated_at: string;
+  protocol_id?: string;
+  nodes: FSMNode[];
+  edges: FSMEdge[];
+  events: FSMEvent[];
+  variables?: EFSMVariable[];
+}
+```
+
+Top-level model for a state machine attached to a protocol. When `variables` is present, the machine is treated as an EFSM.
+
+### FSMNode / FSMNodeData
+```
+export interface FSMNodeData {
+  label: string;
+  isInitial: boolean;
+  isFinal: boolean;
+}
+
+export interface FSMNode {
+  id: string;
+  type: 'fsmState';
+  position: { x: number; y: number };
+  data: FSMNodeData;
+}
+```
+
+VueFlow node representing a state. `isInitial` and `isFinal` control rendering and SCXML export.
+
+### FSMEdge / FSMEdgeData
+```
+export interface FSMEdgeData {
+  event?: string;
+  condition?: string;
+  action?: string;
+}
+
+export interface FSMEdge {
+  id: string;
+  source: string;
+  target: string;
+  data?: FSMEdgeData;
+}
+```
+
+VueFlow edge representing a transition. `condition` is a guard expression that may reference [EFSMVariable](#efsmvariable) names.
+
+### FSMEvent
+```
+export interface FSMEvent {
+  name: string;
+  type: EventType; // 'input' | 'output' | 'internal' | 'timeout'
+}
+```
+
+Events are referenced by `FSMEdgeData.event`. In SCXML export, the name is serialized as `type.name` (e.g. `input.recv_SYN`).
+
+### EFSMVariable
+```
+export interface EFSMVariable {
+  id: string;
+  name: string;
+  type: EFSMVariableType; // 'int' | 'bool' | 'enum'
+  minValue?: number;     // int only
+  maxValue?: number;     // int only
+  enumValues?: string[]; // enum only
+  initialValue?: number | boolean | string;
+}
+```
+
+`int` type requires `minValue` and `maxValue`.
+
+### ColoredPetriNet
+```
+export interface ColoredPetriNet {
+  id: string;
+  name: string;
+  description: string;
+  places: CPNPlace[];
+  transitions: CPNTransition[];
+  arcs: CPNArc[];
+  colorSets: ColorSet[];
+  variables: CPNVariable[];
+}
+```
+
+Top-level CPN model. Arcs are bipartite, connecting only places to transitions or vice versa, enforced by `arcType`.
+
+### ColorSet
+```
+export interface ColorSet {
+  id: string;
+  name: string;
+  type: ColorSetType; // 'unit' | 'bool' | 'int' | 'enum'
+  intMin?: number;
+  intMax?: number;
+  enumValues?: string[];
+}
+```
+
+Four supported types: `unit` (single anonymous token), `bool`, `int` (bounded by `intMin`/`intMax`), `enum` (fixed set of named values).
+
+### CPNPlace
+```
+export interface CPNPlace {
+  id: string;
+  name: string;
+  colorSetId: string;
+  initialMarking: string;
+  position: { x: number; y: number };
+}
+```
+
+`initialMarking` is a multiset expression string, e.g. `1\`CONNECT ++ 2\`ACK`. An empty string means the place starts empty.
+
+### CPNTransition
+```
+export interface CPNTransition {
+  id: string;
+  name: string;
+  guard?: string;
+  position: { x: number; y: number };
+}
+```
+
+`guard` is an optional boolean expression evaluated against the current marking.
+
+### CPNArc
+```
+export interface CPNArc {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  arcType: 'place-to-transition' | 'transition-to-place';
+  inscription: string;
+}
+```
+
+`inscription` is a multiset expression, e.g. `1\`m`. `arcType` enforces graph bipartiteness.
+
+### CPNVerificationResults
+```
+export interface CPNVerificationResults {
+  reachability: CPNPropertyResult;
+  deadlockFreedom: CPNPropertyResult;
+  boundedness: CPNPropertyResult & { bounds: PlaceBounds[] };
+  liveness: Record<string, CPNPropertyResult>;
+  stateCount: number;
+  truncated: boolean;
+  bindingLimitHit: boolean;
+  intRangeCapped: boolean;
+  runAt: string;
+}
+```
+
+Result of the in-browser CPN verification. `truncated` and `bindingLimitHit` indicate the state space was not fully explored. `bounds` contains the per-place maximum token count.
+
+### GuardWarning
+```
+export interface GuardWarning {
+  type: GuardWarningType;
+  severity: GuardWarningSeverity;
+  location: {
+    transitionId?: string;
+    stateId?: string;
+    variableName?: string;
+    expression?: string;
+  };
+  message: string;
+  suggestion?: string;
+}
+```
+
+Structured warning produced during guard expression analysis. Used in both FSM/EFSM and CPN contexts.
 
 ## Components
 In this section, all custom Vue components that are used in this application are explained, starting with main components.
@@ -295,6 +482,27 @@ const dialog = computed({
 });
 ```
 
+### behavior/FiniteStateMachine.vue
+Main canvas component for FSM/EFSM editing. Uses VueFlow with custom node/edge types `FSMStateNode` and `FSMTransitionEdge`.
+
+### behavior/FSMSidebar.vue
+Panel for managing states, events, and EFSM variables for the active FSM.
+
+### behavior/FSMAnalysis.vue
+Displays deadlock detection and reachability analysis results for the active FSM.
+
+### behavior/FSMStateNode.vue / FSMTransitionEdge.vue
+Custom VueFlow node and edge renderers for FSM states and transitions.
+
+### cpn/ColoredPetriNet.vue
+Main canvas component for CPN editing. Uses VueFlow with custom node/edge types for places, transitions, and arcs.
+
+### cpn/CPNSidebar.vue
+Panel for managing places, transitions, color sets, and variables for the active CPN.
+
+### cpn/CPNAnalysis.vue
+Displays CPN property verification results. Shows reachability, deadlock-freedom, boundedness, and liveness.
+
 ## Pages
 This application also contains pages, which are very similar to components.
 
@@ -482,3 +690,20 @@ This store only manages the state of the notification. This notification can be 
   </template>
 </v-snackbar>
 ```
+
+### CPNStore
+```
+state: () => ({
+  currentCPNId: null as string | null,
+  analysisResults: null as CPNVerificationResults | null,
+  isAnalysisRunning: false,
+  invariants: [] as CPNInvariant[],
+}),
+```
+
+Manages the active CPN selection and verification results. CRUD actions (`addCPN`, `updateCPN`, `deleteCPN`, `getCPNById`) modify `protocol.colored_petri_nets` directly and trigger a debounced save via `ProtocolRenderStore.saveCPNChanges()`.
+
+## Web Workers
+
+### stateSpace.worker.ts
+Runs the CPN state-space exploration and boundedness check off the main thread. Posts back a `CPNVerificationResults` object when done. Reactive Pinia state must be deep-cloned via `JSON.parse(JSON.stringify(...))` before `postMessage` because Vue Proxies are not structured-cloneable.
