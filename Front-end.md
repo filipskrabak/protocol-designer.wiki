@@ -1,5 +1,5 @@
 # Front-end (Vue.js)
-The front-end of this application if written in TypeScript using Vue.js framework. 
+The front-end of this application is written in TypeScript using Vue.js framework. 
 
 ## External Documentation
 - [Vuetify](https://vuetifyjs.com/en/) is used as a component library.
