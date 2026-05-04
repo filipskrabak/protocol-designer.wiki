@@ -29,6 +29,6 @@ Place markings and arc inscriptions are multiset expression strings, e.g. `1`CON
 The in-browser verification checks four properties, results stored in `CPNVerificationResults`:
 
 - **Reachability** - whether a target marking is reachable from the initial marking
-- **Deadlock-freedom** - whether any state exists where no transition can fire
+- **Dead markings** - markings with no enabled transitions
 - **Boundedness** - maximum token count per place across all reachable markings
 - **Liveness** - whether each transition can fire in at least one reachable marking
